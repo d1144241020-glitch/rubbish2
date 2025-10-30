@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>SDGs 性別平權</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", sans-serif;
+      overflow: hidden;
+      background: linear-gradient(to top, #87CEEB, #ffffff);
+    }
+    header {
+      position: absolute;
+      width: 100%;
+      top: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 30px;
+      color: #fff;
+      font-weight: bold;
+      text-shadow: 1px 1px 3px #000;
+      z-index: 1000;
+    }
+    #instruction {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.9);
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+      width: 60%;
+      line-height: 1.8;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+    }
+    #instruction button {
+      margin-top: 20px;
+      padding: 10px 25px;
+      font-size: 18px;
+      background-color: #ff6699;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #gameArea {
+      width: 100%;
+      height: 100vh;
+      position: relative;
+      display: none;
+    }
+    .balloon {
+      position: absolute;
+      cursor: pointer;
+      transition: transform 0.3s;
+      z-index: 500;
+    }
+    .balloon:hover {
+      transform: scale(1.1);
+    }
+    .cloud {
+      position: absolute;
+      top: 10%;
+      opacity: 0.8;
+      animation: moveCloud 60s linear infinite;
+    }
+    @keyframes moveCloud {
+      from { left: -200px; }
+      to { left: 100vw; }
+    }
+    #questionBox {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.95);
+      padding: 20px 30px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      display: none;
+      width: 400px;
+      z-index: 1000;
+    }
+    #questionBox button {
+      margin-top: 15px;
+      padding: 8px 15px;
+      background: #ff6699;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #resultBox {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255,255,255,0.95);
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+      display: none;
+      width: 400px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      z-index: 1000;
+    }
+    #resultBox button {
+      margin-top: 20px;
+      padding: 10px 25px;
+      font-size: 16px;
+      background-color: #ff6699;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>🌸 SDGs 性別平權</div>
+    <div>答對題數：<span id="score">0</span>/10</div>
+  </header>
+
+  <div id="instruction">
+    <h2>🌈 遊戲說明</h2>
+    <p>☆ 請點選畫面中的熱氣球，每個熱氣球搭配 1 題單選題。</p>
+    <p>☆ 答題後，不論對錯，答過題的熱氣球都會消失。</p>
+    <p>☆ 答對的題數如果小於 8 題，就出現重新挑戰的訊息與按鈕。</p>
+    <p>☆ 答對 8 題(含)以上，可以進入下一個關卡。</p>
+    <p>☆ 全部的關卡完成，可以製作個人的過關證書喔！</p>
+    <button onclick="startGame()">開始遊戲</button>
+  </div>
+
+  <div id="gameArea">
+    <img src="images/cloud.png" class="cloud" style="animation-delay:0s;">
+    <img src="images/cloud.png" class="cloud" style="top:20%;animation-delay:20s;">
+  </div>
+
+  <div id="questionBox">
+    <div id="questionText"></div>
+    <div id="options"></div>
+  </div>
+
+  <div id="resultBox">
+    <h2 id="resultMsg"></h2>
+    <button id="retryBtn" onclick="location.reload()">重新挑戰</button>
+    <button id="nextBtn" onclick="location.href='level2.html'">前往下一關</button>
+  </div>
+
+  <audio id="bgm" src="bgm.mp3" loop></audio>
+
+  <script>
+    const questions = [
+      {q:"女生可以成為科學家嗎？", a:"是"},
+      {q:"家事應該只由女生負責嗎？", a:"否"},
+      {q:"男生哭泣是不被允許的嗎？", a:"否"},
+      {q:"職場上應該男女薪資相同嗎？", a:"是"},
+      {q:"照顧小孩應該是兩性共同的責任嗎？", a:"是"},
+      {q:"女生不應該學工程嗎？", a:"否"},
+      {q:"男生不適合學護理嗎？", a:"否"},
+      {q:"男女都有權選擇自己的職業嗎？", a:"是"},
+      {q:"家庭決策應該由男生單方面決定嗎？", a:"否"},
+      {q:"在學校應該尊重每位同學的性別表現嗎？", a:"是"}
+    ];
+
+    let score = 0;
+    let answered = 0;
+
+    function startGame() {
+      document.getElementById("instruction").style.display = "none";
+      document.getElementById("gameArea").style.display = "block";
+      document.getElementById("bgm").play();
+      spawnBalloons();
+      randomizeClouds();
+    }
+
+    function spawnBalloons() {
+      const gameArea = document.getElementById("gameArea");
+      for (let i = 0; i < questions.length; i++) {
+        const balloon = document.createElement("img");
+        balloon.src = "images/hotairballoon.png";
+        balloon.className = "balloon";
+
+        const randomLeft = Math.random() * 80 + 10;
+        const randomTop = Math.random() * 40 + 5;
+        const randomScale = Math.random() * 0.3 + 1.2;
+        balloon.style.left = randomLeft + "%";
+        balloon.style.top = randomTop + "%";
+        balloon.style.width = `${100 * randomScale}px`;
+        balloon.style.height = "auto";
+
+        balloon.onclick = () => showQuestion(i, balloon);
+        gameArea.appendChild(balloon);
+      }
+    }
+
+    function randomizeClouds() {
+      const clouds = document.querySelectorAll('.cloud');
+      clouds.forEach(cloud => {
+        const scale = Math.random() * 0.5 + 0.5;
+        cloud.style.width = `${200 * scale}px`;
+        cloud.style.height = 'auto';
+      });
+    }
+
+    function showQuestion(index, balloon) {
+      document.getElementById("questionBox").style.display = "block";
+      const q = questions[index];
+      document.getElementById("questionText").innerText = q.q;
+      const optionsDiv = document.getElementById("options");
+      optionsDiv.innerHTML = "";
+
+      const options = ["是","否"];
+      options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.innerText = opt;
+        btn.onclick = () => checkAnswer(opt, q.a, balloon);
+        optionsDiv.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(choice, answer, balloon) {
+      document.getElementById("questionBox").style.display = "none";
+      answered++;
+      if (choice === answer) {
+        score++;
+        document.getElementById("score").innerText = score;
+      }
+      balloon.style.display = "none";
+      checkProgress();
+    }
+
+    function checkProgress() {
+      if (answered === questions.length) {
+        // 全部答完
+        endGame(score >= 8);
+      }
+    }
+
+    function endGame(passed) {
+      document.getElementById("resultBox").style.display = "block";
+      if (passed) {
+        document.getElementById("resultMsg").innerText = "恭喜過關！前往下一關挑戰吧！🌟";
+        document.getElementById("retryBtn").style.display = "none";
+        document.getElementById("nextBtn").style.display = "inline-block";
+      } else {
+        document.getElementById("resultMsg").innerText = "答對未滿 8 題，再接再厲！💪";
+        document.getElementById("retryBtn").style.display = "inline-block";
+        document.getElementById("nextBtn").style.display = "none";
+      }
+    }
+  </script>
+</body>
+</html>
+

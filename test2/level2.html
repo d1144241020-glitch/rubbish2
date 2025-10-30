@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>SDGs 性別平權 - 第二關</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", sans-serif;
+      overflow: hidden;
+      /* 漸層背景，從淡粉色到淡紫色 */
+      background: linear-gradient(to bottom, #ffccff, #ccffff);
+    }
+
+    header {
+      position: absolute;
+      width: 100%;
+      top: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 30px;
+      color: #fff;
+      font-weight: bold;
+      text-shadow: 1px 1px 3px #000;
+      z-index: 1000;
+    }
+
+    #gameArea {
+      width: 100%;
+      height: 100vh;
+      position: relative;
+    }
+
+    .flower {
+      position: absolute;
+      cursor: grab;
+      transition: transform 0.2s;
+    }
+
+    .flower:hover {
+      transform: scale(1.1);
+    }
+
+    .target {
+      position: absolute;
+      border: 2px dashed #fff;
+      border-radius: 10px;
+      width: 150px;
+      height: 150px;
+      text-align: center;
+      line-height: 150px;
+      font-weight: bold;
+      color: #fff;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    #target1 { left: 10%; background: rgba(255,0,128,0.5); }
+    #target2 { right: 10%; background: rgba(0,128,255,0.5); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>🌸 SDGs 性別平權 - 第二關</div>
+    <div>完成數：<span id="score">0</span>/5</div>
+  </header>
+
+  <div id="gameArea">
+    <div id="target1" class="target">女生</div>
+    <div id="target2" class="target">男生</div>
+
+    <img src="images/flower1.png" class="flower" style="top:20%; left:40%;" draggable="true">
+    <img src="images/flower2.png" class="flower" style="top:50%; left:50%;" draggable="true">
+    <img src="images/flower3.png" class="flower" style="top:70%; left:30%;" draggable="true">
+  </div>
+
+  <script>
+    const flowers = document.querySelectorAll('.flower');
+    const targets = document.querySelectorAll('.target');
+    let score = 0;
+
+    flowers.forEach(flower => {
+      flower.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('text/plain', e.target.src);
+        e.dataTransfer.setData('id', e.target.style.top + '-' + e.target.style.left);
+      });
+    });
+
+    targets.forEach(target => {
+      target.addEventListener('dragover', e => e.preventDefault());
+      target.addEventListener('drop', e => {
+        e.preventDefault();
+        const flowerTopLeft = e.dataTransfer.getData('id');
+        const flower = Array.from(flowers).find(f => (f.style.top + '-' + f.style.left) === flowerTopLeft);
+        if (flower) {
+          // 假設每個花落對位置就算完成
+          flower.style.display = 'none';
+          score++;
+          document.getElementById('score').innerText = score;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
